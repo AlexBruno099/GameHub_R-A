@@ -1,0 +1,15 @@
+name: GameHubBindings
+description: Bindings do núcleo Nintendo DS e do worker nativo.
+output: lib/ffi/gamehub_bindings.g.dart
+headers:
+  entry-points:
+    - ../native/include/gamehub_nds.h
+    - ../native/include/gamehub_player.h
+  include-directives:
+    - '**/gamehub_nds.h'
+    - '**/gamehub_player.h'
+comments:
+  style: any
+  length: full
+preamble: |
+  // ignore_for_file: camel_case_types, constant_identifier_names, non_constant_identifier_names

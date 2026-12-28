@@ -70,12 +70,21 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     set_property(TARGET gamehub_nds APPEND PROPERTY LINK_DEPENDS "${export_map}")
 endif()
 
+add_library(gamehub_player SHARED src/player.cpp)
+target_compile_features(gamehub_player PRIVATE cxx_std_20)
+target_compile_definitions(gamehub_player PRIVATE GH_PLAYER_BUILD_LIBRARY)
+target_link_libraries(gamehub_player PUBLIC gamehub_nds PRIVATE Threads::Threads)
+set_target_properties(gamehub_player PROPERTIES CXX_EXTENSIONS OFF
+    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES
+    BUILD_RPATH_USE_ORIGIN YES INSTALL_RPATH "$ORIGIN"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
+
 add_executable(test_runner tests/test_runner.cpp)
 target_compile_features(test_runner PRIVATE cxx_std_20)
 set_target_properties(test_runner PROPERTIES CXX_EXTENSIONS OFF)
 target_link_libraries(test_runner PRIVATE gamehub_nds)
 
-foreach(target gamehub_nds test_runner)
+foreach(target gamehub_nds gamehub_player test_runner)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
     else()
@@ -86,4 +95,11 @@ endforeach()
 include(CTest)
 if(BUILD_TESTING)
     add_subdirectory(tests)
+    add_executable(test_player tests/test_player.cpp)
+    target_compile_features(test_player PRIVATE cxx_std_20)
+    target_link_libraries(test_player PRIVATE gamehub_player Threads::Threads)
+    add_dependencies(test_player nds_fixture)
+    add_test(NAME nds_desktop_worker
+        COMMAND test_player "${CMAKE_CURRENT_BINARY_DIR}/tests/dual-screen.nds")
+    set_tests_properties(nds_desktop_worker PROPERTIES TIMEOUT 120)
 endif()

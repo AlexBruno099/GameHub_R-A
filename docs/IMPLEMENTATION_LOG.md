@@ -181,3 +181,71 @@ Os três comandos terminaram em 0. A suíte instrumentada executou os 300 frames
 ### Limites da validação
 
 O gate da Fase 1 foi validado no Linux x86-64 e o trabalho permanece nessa fase. O baseline executa em modo Nintendo DS, com FreeBIOS upstream, firmware gerado, renderização por software e CPU em interpretador. A prova funcional usa somente a fixture original. ROMs comerciais, BIOS e firmware externos, áudio em dispositivo e persistência de saves seguem sem validação. O Windows x86-64 está pendente por falta de ambiente nativo. As alterações estão no workspace local, sem commit.
+
+## 2026-12-28 — Fase 2
+
+Mesmo host da Fase 1. Flutter 3.50.4 (revisão `fd84ba6db8`), Dart 3.14.4, Clang 21.1.8. A Fase 1 foi consolidada no commit local `505e8ef`. O submódulo permaneceu em `b86390e4428bf38ce4c1ce0e9ca446d6d25955e8`, sem alterações. O Codex iniciou a fase e o Claude Code a concluiu a partir dos arquivos e logs locais.
+
+### Implementação
+
+| Tarefa | Resultado |
+|---|---|
+| UI-01 | App em `app/` com tema escuro, layouts horizontal e vertical, controles da sessão, FPS e mensagens de erro. |
+| FFI-01 | Bindings gerados por ffigen a partir de `gamehub_nds.h` e `gamehub_player.h`. O app confere as duas versões de ABI e o tamanho das três structs ao carregar as bibliotecas do bundle. |
+| FFI-02 | `gamehub_player` executa o núcleo em uma `std::thread` própria, que cria, usa e destrói a sessão. O Dart só envia comandos e lê estado. O `join` final ocorre fora da thread da interface. |
+| UI-02 | Uma textura de 256×384 contém o par de telas do mesmo snapshot, copiado sob o mesmo lock. Difere das duas texturas previstas em FLUTTER_FFI para impedir telas de quadros diferentes. |
+| ROM-01 | Seletor nativo filtrado por `.nds`, com os erros do núcleo traduzidos. |
+
+### Falhas encontradas e corrigidas
+
+- **Uma ROM inválida encerrava o aplicativo com SIGABRT.** `libflutter_linux_gtk.so` exporta `_Unwind_RaiseException` do LLVM e se antepunha à `libgcc_s`. A `libstdc++` misturava os dois unwinders e qualquer exceção C++ do núcleo terminava o processo. O runner agora vincula `libgcc_s` antes do Flutter. Os testes nativos não detectam o caso, pois não carregam o engine. O teste de integração passou a cobri-lo.
+- **Uma linha da tela inferior aparecia na base da superior** no layout vertical, por recorte em pixel fracionário. As telas agora têm dimensões múltiplas de 4×3 pixels físicos e são pintadas em coordenadas inteiras.
+- O rótulo "Horizontal" era truncado no painel lateral. O painel foi alargado e o teste de widget verifica o texto.
+- `NativePlayer.status` escrevia em memória liberada quando chamado após `dispose`. O handle agora é validado antes.
+
+### Validação
+
+| Verificação | Resultado |
+|---|---|
+| CTest Debug, Release e ASan + LeakSanitizer + UBSan | 5/5 em cada: os quatro testes da Fase 1 e o worker. |
+| Worker com ThreadSanitizer | Aprovado sem diagnóstico, com 2724 snapshots lidos em concorrência. |
+| `flutter analyze` | Sem ocorrências. |
+| `flutter test` | 7/7, com janelas de 660×480 a 1920×1080. |
+| Integração em janela Linux, Debug | 4/4: cores das duas telas, layouts, pausa, retomada, reset, encerramento, ROM inválida e ciclos repetidos. |
+| Memória, 25 sessões na mesma janela | +10,6 MiB de RSS após a quinta sessão. |
+| Memória, 25 players criados e destruídos | +1,6 MiB de RSS após o quinto. |
+| Release em execução contínua por 99 s | RSS entre 323 e 378 MiB, sem tendência de crescimento. |
+| Capturas do Release | Aprovadas por `verify_capture.py` em 1200×800, 1000×850, 660×480 e em pausa. |
+| Fechamento da janela com `WM_DELETE_WINDOW` | Código de saída 0. |
+| Seletor GTK | A fixture foi escolhida no diálogo e executada. |
+
+![Layout horizontal](evidence/fase2-horizontal.png)
+![Layout vertical](evidence/fase2-vertical.png)
+![ROM inválida](evidence/fase2-rom-invalida.png)
+
+Uma rodada intermediária do teste de janela excedeu o tempo limite, com o host sem swap livre e load acima de 200. As capturas verticais dessa rodada falharam pelo defeito de recorte. As rodadas posteriores às correções passaram.
+
+### Reprodução
+
+Com Flutter, Clang, Ninja, CMake e GTK 3 no PATH, e a fixture gerada pelo build nativo:
+
+```bash
+cd app
+flutter analyze
+flutter test
+flutter test integration_test/player_window_test.dart -d linux \
+  --dart-define=GAMEHUB_FIXTURE="$PWD/../build/native-release/tests/dual-screen.nds"
+flutter build linux --release
+build/linux/x64/release/bundle/gamehub_ra --rom ../build/native-release/tests/dual-screen.nds --start
+```
+
+Os logs locais estão em `build/phase2-logs`.
+
+### Limites da validação
+
+- O código Windows existe, mas não foi compilado nem executado.
+- As janelas foram testadas em Xvfb com renderização OpenGL por CPU. GPU física, Wayland e escala de tela fracionária não foram testados.
+- Nenhuma ROM comercial foi fornecida ou testada.
+- Áudio, entrada e saves pertencem à Fase 3, que não foi iniciada.
+- Flutter e as demais ferramentas estão em `/tmp/gamehub-phase0.4lS7kQ` e `/tmp/gamehub-phase2-tools`, e serão perdidos quando `/tmp` for limpo.
+- As alterações da Fase 2 estão no workspace local, sem commit.

@@ -1,6 +1,6 @@
 # GameHub_R-A — Backlog priorizado
 
-IDs são estáveis. MUST = gate/mínimo, SHOULD = evolução desktop, COULD = opcional medido, FUTURE = não iniciar na V1. As tarefas a partir da Fase 2 estão pendentes. [Registro e evidências](IMPLEMENTATION_LOG.md)
+IDs são estáveis. MUST = gate/mínimo, SHOULD = evolução desktop, COULD = opcional medido, FUTURE = não iniciar na V1. As tarefas a partir da Fase 3 estão pendentes. [Registro e evidências](IMPLEMENTATION_LOG.md)
 
 | Fase 0 | Status | Evidência |
 |---|---|---|
@@ -17,6 +17,14 @@ IDs são estáveis. MUST = gate/mínimo, SHOULD = evolução desktop, COULD = op
 | CORE-04 | Concluída | 300 frames por configuração e nove alternâncias observadas na fixture. |
 | CORE-05 | Concluída | Par RGBA8888 com stride, sequência, limites e conteúdo das duas telas verificados. |
 | CORE-06 | Concluída | Oito resets, recarga, recriação e encerramento passaram em Debug, Release e na rodada estrita com ASan, LeakSanitizer e UBSan. As duas correções foram aplicadas na cópia de build. |
+
+| Fase 2 | Status no Linux x86-64 | Evidência |
+|---|---|---|
+| UI-01 | Concluída | Build Debug e Release, analyze limpo e 7/7 testes de widget. |
+| FFI-01 | Concluída | Bindings gerados dos headers e ABI verificada na carga do bundle. |
+| FFI-02 | Concluída | Worker aprovado com ASan, UBSan e ThreadSanitizer. |
+| UI-02 | Concluída no Linux | Duas telas reais verificadas por teste e captura. Código Windows não compilado. |
+| ROM-01 | Concluída | Fixture aberta pelo seletor GTK e ROM inválida com mensagem de erro. |
 
 A validação nativa no Windows segue pendente por falta de ambiente.
 

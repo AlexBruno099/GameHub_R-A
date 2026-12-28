@@ -2,7 +2,7 @@
 
 ## Estado
 
-A suíte da Fase 1 foi executada em Linux x86-64 nas configurações Debug e Release. A matriz comercial e a execução nativa em Windows seguem pendentes. Os dados e jogos de teste são homebrew próprio ou licenciado, ou arquivos fornecidos e autorizados pelo usuário. [Resultados e comandos](IMPLEMENTATION_LOG.md)
+As suítes das Fases 1 e 2 foram executadas em Linux x86-64, incluindo o aplicativo em janela. A matriz comercial e a execução nativa em Windows seguem pendentes. Os dados e jogos de teste são homebrew próprio ou licenciado, ou arquivos fornecidos e autorizados pelo usuário. [Resultados e comandos](IMPLEMENTATION_LOG.md)
 
 ## Estratégia
 

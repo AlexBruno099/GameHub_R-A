@@ -15,7 +15,7 @@ GameHub_R-A será um aplicativo desktop de emulação geral de Nintendo DS, com 
 
 ## Estado da entrega
 
-**Ponte nativa e runner da Fase 1 validados no Linux x86-64 em Debug e Release.** O submódulo fixa o melonDS 1.1. O runner executou a fixture homebrew original por 300 frames e verificou o conteúdo das duas telas. A validação nativa no Windows está pendente. O aplicativo desktop pertence à Fase 2. [Auditoria técnica](docs/UPSTREAM_AUDIT.md) · [Registro de desenvolvimento](docs/IMPLEMENTATION_LOG.md)
+**Ponte nativa e runner da Fase 1 validados no Linux x86-64 em Debug e Release.** O submódulo fixa o melonDS 1.1. O runner executou a fixture homebrew original por 300 frames e verificou o conteúdo das duas telas. A validação nativa no Windows está pendente. O aplicativo Flutter da Fase 2 executa a fixture em janela no Linux x86-64, com as duas telas, controles da sessão e seletor de ROM. Entrada, áudio e saves pertencem à Fase 3. [Auditoria técnica](docs/UPSTREAM_AUDIT.md) · [Registro de desenvolvimento](docs/IMPLEMENTATION_LOG.md)
 
 ## Estrutura recomendada do futuro repositório
 
@@ -35,7 +35,7 @@ GameHub_R-A/
 │   ├── SOURCES.md
 │   ├── UPSTREAM_AUDIT.md
 │   └── IMPLEMENTATION_LOG.md
-├── app/              # Flutter Desktop (a criar)
+├── app/              # Flutter Desktop
 ├── native/
 │   ├── CMakeLists.txt  # Build da ponte e do runner
 │   ├── include/        # C-ABI v1
@@ -59,6 +59,16 @@ build/native-debug/test_runner build/native-debug/tests/dual-screen.nds 300 --ve
 ```
 
 A opção `--verify-dual-screen` é específica da fixture. Para uma ROM autorizada, informe o caminho e o número de frames para uma execução manual do núcleo. Use `-DBUILD_TESTING=OFF` para compilar a ponte e o runner sem gerar a fixture. A prova funcional desta fase é restrita ao homebrew do projeto. [Contrato do runner e critérios](docs/TESTING.md#runner-obrigatório)
+
+## Como executar o aplicativo no Linux
+
+Requer Flutter com suporte a Linux Desktop, Clang, Ninja, CMake, pkg-config e GTK 3 de desenvolvimento.
+
+```bash
+cd app
+flutter build linux --release
+build/linux/x64/release/bundle/gamehub_ra
+```
 
 ## Documentação
 

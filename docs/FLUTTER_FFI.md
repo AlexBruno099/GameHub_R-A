@@ -30,6 +30,7 @@ O worker C++ controla o clock emulado. Um isolate Dart pode realizar chamadas bl
 
 ## Texturas
 
+- Implementado na Fase 2: uma única textura de 256×384 com as duas telas do mesmo snapshot, recortada em dois widgets. Substitui as duas texturas previstas no item seguinte.
 - Registrar duas texturas por meio de um plugin nativo apropriado a cada embedder Desktop. Exibir Texture(textureId: ...) somente após registro válido.
 - Baseline: o plugin recebe/copía snapshot RGBA protegido e notifica disponibilidade de novo frame. Não trafegar o vídeo por JSON nem reconstruir widgets a cada pixel.
 - O widget Texture referencia um ID do registro da plataforma, e não um endereço de memória.
