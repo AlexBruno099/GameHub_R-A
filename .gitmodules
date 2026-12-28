@@ -1,0 +1,3 @@
+[submodule "native/vendor/melonDS"]
+	path = native/vendor/melonDS
+	url = https://github.com/melonDS-emu/melonDS.git

@@ -1,0 +1,4 @@
+{
+    global: gh_nds_*;
+    local: *;
+};
