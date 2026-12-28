@@ -1,0 +1,2 @@
+# git apply needs the same line endings as the exported melonDS sources.
+*.patch text eol=lf

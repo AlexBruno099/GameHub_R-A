@@ -16,23 +16,33 @@ if(NOT melonds_git_result STREQUAL "0" OR NOT melonds_head STREQUAL melonds_revi
 endif()
 
 # Apply the two runtime fixes to a build-local export of the pinned commit.
-set(melonds_patch "${CMAKE_CURRENT_SOURCE_DIR}/melonds-1.1-runtime.patch")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${melonds_patch}")
-file(SHA256 "${melonds_patch}" melonds_patch_sha)
+set(melonds_patches "${CMAKE_CURRENT_SOURCE_DIR}/melonds-1.1-runtime.patch")
+if(MSVC)
+    list(APPEND melonds_patches "${CMAKE_CURRENT_SOURCE_DIR}/melonds-1.1-msvc.patch")
+endif()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${melonds_patches})
+set(melonds_patch_sha "")
+foreach(patch IN LISTS melonds_patches)
+    file(SHA256 "${patch}" patch_sha)
+    string(APPEND melonds_patch_sha "${patch_sha}")
+endforeach()
+if(MSVC)
+    string(SHA256 melonds_patch_sha "${melonds_patch_sha}")
+endif()
 string(SUBSTRING "${melonds_revision}" 0 12 revision_id)
 string(SUBSTRING "${melonds_patch_sha}" 0 12 patch_id)
 set(melonds_prepared "${CMAKE_CURRENT_BINARY_DIR}/vendor/${revision_id}-${patch_id}")
 if(NOT EXISTS "${melonds_prepared}/.prepared")
     set(archive "${CMAKE_CURRENT_BINARY_DIR}/melonds-source.tar")
     execute_process(
-        COMMAND "${GIT_EXECUTABLE}" -C "${melonds_source}" archive --format=tar
+        COMMAND "${GIT_EXECUTABLE}" -C "${melonds_source}" -c core.autocrlf=false archive --format=tar
             "--output=${archive}" "${melonds_revision}"
         COMMAND_ERROR_IS_FATAL ANY)
     file(ARCHIVE_EXTRACT INPUT "${archive}" DESTINATION "${melonds_prepared}")
     file(REMOVE "${archive}")
     execute_process(
         COMMAND "${CMAKE_COMMAND}" -E env "GIT_CEILING_DIRECTORIES=${CMAKE_CURRENT_BINARY_DIR}/vendor"
-            "${GIT_EXECUTABLE}" -C "${melonds_prepared}" apply --whitespace=error "${melonds_patch}"
+            "${GIT_EXECUTABLE}" -C "${melonds_prepared}" apply --whitespace=error ${melonds_patches}
         COMMAND_ERROR_IS_FATAL ANY)
     file(TOUCH "${melonds_prepared}/.prepared")
 endif()
@@ -45,6 +55,14 @@ set(ENABLE_LTO OFF CACHE BOOL "Enable melonDS LTO" FORCE)
 set(ENABLE_LTO_RELEASE OFF CACHE BOOL "Enable melonDS Release LTO" FORCE)
 set(melonds_binary "${CMAKE_CURRENT_BINARY_DIR}/melonds")
 add_subdirectory("${melonds_prepared}" "${melonds_binary}" EXCLUDE_FROM_ALL)
+if(MSVC)
+    # melonDS uses C++20 designated initializers and GCC builtins.
+    set_target_properties(core PROPERTIES CXX_STANDARD 20)
+    target_compile_options(core PUBLIC "/FI${CMAKE_CURRENT_SOURCE_DIR}/src/msvc_compat.h")
+    target_compile_options(core PUBLIC /wd4068) # GCC pragmas in upstream headers
+    target_compile_options(core PRIVATE /MP /utf-8 /Zc:char8_t-)
+    target_compile_options(teakra PRIVATE /MP /utf-8)
+endif()
 find_package(Threads REQUIRED)
 
 add_library(gamehub_nds SHARED
@@ -87,6 +105,7 @@ target_link_libraries(test_runner PRIVATE gamehub_nds)
 foreach(target gamehub_nds gamehub_player test_runner)
     if(MSVC)
         target_compile_options(${target} PRIVATE /W4)
+        target_compile_definitions(${target} PRIVATE NOMINMAX _CRT_SECURE_NO_WARNINGS)
     else()
         target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
     endif()

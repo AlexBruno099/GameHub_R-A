@@ -1,0 +1,109 @@
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index e85dd42..fb91f6e 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -171,7 +171,6 @@ target_include_directories(core PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
+ set(BUILD_SHARED_LIBS OFF)
+ add_subdirectory(teakra EXCLUDE_FROM_ALL)
+ # Workaround for building teakra with -O0 on Windows either failing or hanging forever
+-target_compile_options(teakra PRIVATE "$<$<CONFIG:DEBUG>:-Og>")
+ target_link_libraries(core PRIVATE teakra)
+ 
+ if (NOT MSVC)
+@@ -207,10 +206,6 @@ endif()
+ if (WIN32)
+     target_link_libraries(core PRIVATE ole32 comctl32 wsock32 ws2_32)
+ 
+-    if (NOT MINGW)
+-        find_path(DIRENT_INCLUDE_DIRS "dirent.h")
+-        target_include_directories(core PUBLIC ${DIRENT_INCLUDE_DIRS})
+-    endif()
+ elseif(NOT APPLE AND NOT HAIKU)
+     check_library_exists(rt shm_open "" NEED_LIBRT)
+     if (NEED_LIBRT)
+diff --git a/src/DSi_DSP.cpp b/src/DSi_DSP.cpp
+index 1779d40..59ffb58 100644
+--- a/src/DSi_DSP.cpp
++++ b/src/DSi_DSP.cpp
+@@ -291,12 +291,12 @@ void DSi_DSP::StartDSPLLE()
+     // these happen instantaneously and without too much regard for bus aribtration
+     // rules, so, this might have to be changed later on
+     Teakra::AHBMCallback cb;
+-    cb.read8 = [this](auto addr) { return DSi.ARM9Read8(addr); };
+-    cb.write8 = [this](auto addr, auto val) { DSi.ARM9Write8(addr, val); };
+-    cb.read16 = [this](auto addr) { return DSi.ARM9Read16(addr); };
+-    cb.write16 = [this](auto addr, auto val) { DSi.ARM9Write16(addr, val); };
+-    cb.read32 = [this](auto addr) { return DSi.ARM9Read32(addr); };
+-    cb.write32 = [this](auto addr, auto val) { DSi.ARM9Write32(addr, val); };
++    cb.read8 = [this](auto addr) { return this->DSi.ARM9Read8(addr); };
++    cb.write8 = [this](auto addr, auto val) { this->DSi.ARM9Write8(addr, val); };
++    cb.read16 = [this](auto addr) { return this->DSi.ARM9Read16(addr); };
++    cb.write16 = [this](auto addr, auto val) { this->DSi.ARM9Write16(addr, val); };
++    cb.read32 = [this](auto addr) { return this->DSi.ARM9Read32(addr); };
++    cb.write32 = [this](auto addr, auto val) { this->DSi.ARM9Write32(addr, val); };
+     teakra->SetAHBMCallback(cb);
+ 
+     teakra->SetMicEnableCallback([this](bool enable)
+diff --git a/src/DSi_NWifi.cpp b/src/DSi_NWifi.cpp
+index 269d69a..921ebca 100644
+--- a/src/DSi_NWifi.cpp
++++ b/src/DSi_NWifi.cpp
+@@ -1054,7 +1054,7 @@ void DSi_NWifi::WMI_Command()
+ 
+         case 0x000E: // get channel list
+             {
+-                int nchan = 11; // TODO: customize??
++                constexpr int nchan = 11; // TODO: customize??
+                 u8 reply[2 + (nchan*2) + 2];
+ 
+                 reply[0] = 0;
+diff --git a/src/FATStorage.cpp b/src/FATStorage.cpp
+index c93e90b..decff34 100644
+--- a/src/FATStorage.cpp
++++ b/src/FATStorage.cpp
+@@ -17,7 +17,6 @@
+ */
+ 
+ #include <string.h>
+-#include <dirent.h>
+ #include <inttypes.h>
+ #include <vector>
+ 
+diff --git a/src/GPU2D_Soft.cpp b/src/GPU2D_Soft.cpp
+index 2f8afcb..4bc337e 100644
+--- a/src/GPU2D_Soft.cpp
++++ b/src/GPU2D_Soft.cpp
+@@ -915,7 +915,7 @@ template<bool mosaic, SoftRenderer::DrawPixel drawPixel>
+ void SoftRenderer::DrawBG_Text(u32 line, u32 bgnum)
+ {
+     // workaround for backgrounds missing on aarch64 with lto build
+-    asm volatile ("" : : : "memory");
++    _ReadWriteBarrier();
+ 
+     u16 bgcnt = CurUnit->BGCnt[bgnum];
+ 
+diff --git a/src/SPU.cpp b/src/SPU.cpp
+index 19132b2..5c9da10 100644
+--- a/src/SPU.cpp
++++ b/src/SPU.cpp
+@@ -18,6 +18,7 @@
+ 
+ #include <stdio.h>
+ #include <string.h>
++#include <vector>
+ #include <cmath>
+ #include "Platform.h"
+ #include "NDS.h"
+@@ -1023,9 +1024,9 @@ void SPU::EndFrame()
+     BlipTimer = 0;
+ 
+     int avail = blip_samples_avail(BlipLeft);
+-    s16 temp[avail * 2];
+-    blip_read_samples(BlipLeft, temp, avail, true);
+-    blip_read_samples(BlipRight, temp + 1, avail, true);
++    std::vector<s16> temp(avail * 2 + 2);
++    blip_read_samples(BlipLeft, temp.data(), avail, true);
++    blip_read_samples(BlipRight, temp.data() + 1, avail, true);
+ 
+     Platform::Mutex_Lock(AudioLock);
+     for (int i = 0; i < avail * 2; i += 2)

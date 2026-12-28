@@ -249,3 +249,41 @@ Os logs locais estão em `build/phase2-logs`.
 - Áudio, entrada e saves pertencem à Fase 3, que não foi iniciada.
 - Flutter e as demais ferramentas estão em `/tmp/gamehub-phase0.4lS7kQ` e `/tmp/gamehub-phase2-tools`, e serão perdidos quando `/tmp` for limpo.
 - As alterações da Fase 2 estão no workspace local, sem commit.
+
+## 2026-12-28 — Primeiro build no Windows
+
+Windows 11 Pro 10.0.26300, MSVC 19.44 (Build Tools 2022), SDK 10.0.22621.0, CMake 3.31.6, Flutter 3.50.4, Arm GNU Toolchain 12.2. Base: commit `6af5a83`. Submódulo inalterado.
+
+### Correções
+
+- `native/melonds-1.1-msvc.patch`, aplicado somente com MSVC: remove o include sem uso de `dirent.h` e a flag `-Og`, e substitui arrays de tamanho variável, `asm volatile` e a captura de `DSi` em lambdas genéricas.
+- `native/src/msvc_compat.h`, incluído à força no núcleo e na ponte: equivalentes MSVC dos builtins e atributos do GCC.
+- `native/CMakeLists.txt`: C++20 no núcleo com MSVC e exportação do melonDS sem conversão de fim de linha. `.gitattributes` mantém os patches em LF.
+- `test_runner`: argumentos convertidos para UTF-8 no Windows. Antes, um caminho com `ç` falhava.
+- Runner Windows do app: vínculo com `flutter_wrapper_plugin`, que faltava na ligação.
+
+### Validação
+
+| Verificação | Resultado |
+|---|---|
+| CTest Release | 4/4. O teste de símbolos exportados existe só no Linux. |
+| `flutter analyze` e `flutter test` | Sem ocorrências; 7/7. |
+| `flutter build windows --release` | Concluído. |
+| ROM comercial fornecida pelo usuário, no runner | 1800 frames em 11,1 s. |
+| A mesma ROM no aplicativo | Vídeo de abertura exibido, 59,3 FPS na captura feita após cerca de 15 s. |
+
+### Reprodução
+
+```powershell
+cmake -S native -B build/native -G "Visual Studio 17 2022" -A x64
+cmake --build build/native --config Release --parallel
+ctest --test-dir build/native -C Release --output-on-failure
+cd app
+flutter build windows --release
+```
+
+### Limites da validação
+
+- Debug, sanitizers, teste de integração em janela e execução prolongada não foram feitos no Windows.
+- O build Linux não foi repetido após as mudanças em `native/CMakeLists.txt` e `test_runner.cpp`.
+- Entrada, áudio e saves seguem pendentes para a Fase 3.

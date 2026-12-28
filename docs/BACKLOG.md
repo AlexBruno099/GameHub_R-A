@@ -23,10 +23,10 @@ IDs são estáveis. MUST = gate/mínimo, SHOULD = evolução desktop, COULD = op
 | UI-01 | Concluída | Build Debug e Release, analyze limpo e 7/7 testes de widget. |
 | FFI-01 | Concluída | Bindings gerados dos headers e ABI verificada na carga do bundle. |
 | FFI-02 | Concluída | Worker aprovado com ASan, UBSan e ThreadSanitizer. |
-| UI-02 | Concluída no Linux | Duas telas reais verificadas por teste e captura. Código Windows não compilado. |
+| UI-02 | Concluída no Linux | Duas telas reais verificadas por teste e captura. No Windows, app compilado em Release e vídeo conferido em janela. |
 | ROM-01 | Concluída | Fixture aberta pelo seletor GTK e ROM inválida com mensagem de erro. |
 
-A validação nativa no Windows segue pendente por falta de ambiente.
+No Windows, o build Release nativo e o aplicativo foram validados em 2026-12-28. Debug e o teste de integração em janela seguem pendentes.
 
 | ID | Fase | Prio | Tarefa | Dependência | Evidência de conclusão |
 |---|---:|---|---|---|---|

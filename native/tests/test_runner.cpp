@@ -10,6 +10,11 @@
 #include <string_view>
 #include <vector>
 
+#ifdef _MSC_VER
+#include <string>
+#include <windows.h>
+#endif
+
 namespace
 {
 constexpr uint32_t width = 256;
@@ -146,9 +151,8 @@ int usage()
               << "default frames: 300 (minimum 300 with --verify-dual-screen)\n";
     return 2;
 }
-}
 
-int main(int argc, char** argv)
+int run_cli(int argc, char** argv)
 {
     if (argc < 2 || argc > 4)
         return usage();
@@ -178,3 +182,24 @@ int main(int argc, char** argv)
         return 4;
     }
 }
+}
+
+#ifdef _MSC_VER
+// The narrow argv uses the ANSI code page, but the C ABI takes UTF-8 paths.
+int wmain(int argc, wchar_t** wide_argv)
+{
+    std::vector<std::string> arguments;
+    for (int i = 0; i < argc; ++i) {
+        const int size = WideCharToMultiByte(CP_UTF8, 0, wide_argv[i], -1, nullptr, 0, nullptr, nullptr);
+        std::string argument(static_cast<size_t>(size), '\0');
+        WideCharToMultiByte(CP_UTF8, 0, wide_argv[i], -1, argument.data(), size, nullptr, nullptr);
+        arguments.push_back(std::move(argument));
+    }
+    std::vector<char*> argv;
+    for (auto& argument : arguments)
+        argv.push_back(argument.data());
+    return run_cli(argc, argv.data());
+}
+#else
+int main(int argc, char** argv) { return run_cli(argc, argv); }
+#endif

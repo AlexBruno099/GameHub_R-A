@@ -15,7 +15,7 @@ GameHub_R-A será um aplicativo desktop de emulação geral de Nintendo DS, com 
 
 ## Estado da entrega
 
-**Ponte nativa e runner da Fase 1 validados no Linux x86-64 em Debug e Release.** O submódulo fixa o melonDS 1.1. O runner executou a fixture homebrew original por 300 frames e verificou o conteúdo das duas telas. A validação nativa no Windows está pendente. O aplicativo Flutter da Fase 2 executa a fixture em janela no Linux x86-64, com as duas telas, controles da sessão e seletor de ROM. Entrada, áudio e saves pertencem à Fase 3. [Auditoria técnica](docs/UPSTREAM_AUDIT.md) · [Registro de desenvolvimento](docs/IMPLEMENTATION_LOG.md)
+**Ponte nativa e runner da Fase 1 validados no Linux x86-64 em Debug e Release.** O submódulo fixa o melonDS 1.1. O runner executou a fixture homebrew original por 300 frames e verificou o conteúdo das duas telas. No Windows x86-64, o build Release com MSVC compila e passa nos testes nativos; Debug está pendente. O aplicativo Flutter da Fase 2 executa a fixture em janela no Linux x86-64, com as duas telas, controles da sessão e seletor de ROM. Entrada, áudio e saves pertencem à Fase 3. [Auditoria técnica](docs/UPSTREAM_AUDIT.md) · [Registro de desenvolvimento](docs/IMPLEMENTATION_LOG.md)
 
 ## Estrutura recomendada do futuro repositório
 
